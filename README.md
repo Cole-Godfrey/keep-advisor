@@ -6,7 +6,7 @@ an advisor is a second model that reads the conversation and checks claude's thi
 
 ![claude asks sonnet to check its work. sonnet spots that the new save function drops the file's permissions, and claude says how it will fix that.](advice.png)
 
-in this run haiku did the work and sonnet advised. the prompt didn't mention an advisor, and haiku only asked once its code was written. sonnet noticed that the new save function would drop the file's permissions, so haiku fixed that and added a test for it before finishing.
+in this run haiku did the work and sonnet advised. the prompt didn't mention an advisor, and haiku only asked once its code was written. sonnet noticed that the new save function would drop the file's permissions, so haiku fixed that and added a test for it before finishing. on the same task sonnet and opus asked twice, once before writing any code and once before finishing.
 
 ## install
 
@@ -32,7 +32,7 @@ you can keep the built-in advisor after january 5 by setting `CLAUDE_CODE_ENABLE
 
 the advice is printed in full with its estimated cost under it. the built-in advisor only [shows it when you press ctrl+o](https://code.claude.com/docs/en/advisor#what-you-see-during-a-session), and only if it came back readable.
 
-asking again costs less. the built-in advisor [rereads the whole conversation](https://code.claude.com/docs/en/advisor#impact-on-prompt-caching) for every question, while this one takes what it already read from the prompt cache if the last question was less than five minutes ago. in the run above, the second question read 16.3k tokens and 79% of them came from the cache.
+asking again costs less. the built-in advisor [rereads the whole conversation](https://code.claude.com/docs/en/advisor#impact-on-prompt-caching) for every question, while this one takes what it already read from the prompt cache if the last question was less than five minutes ago. in the run above 79% of the second question came from the cache. with sonnet and opus doing the work it was about a third, because they first asked early on and the conversation had grown a lot by the second question.
 
 subagents can't ask unless you allow it. they inherit the built-in advisor, and [one user who counted 30 days of calls](https://github.com/anthropics/claude-code/issues/118732#issuecomment-7908123503) found that 207 of 267 came from subagents.
 
@@ -40,10 +40,10 @@ the mod doesn't compare the two models, so a cheaper one can advise a stronger o
 
 ## before you rely on it
 
-each question counts toward your plan or api bill like any other request. the dollar amount is claude code's own estimate at api prices.
+each question counts toward your plan or api bill like any other request. the dollar amount is claude code's own estimate at api prices. in the tests a question cost between $0.01 and $0.08, but those conversations were short, and the cost grows with the conversation because the advisor reads all of it.
 
 the conversation reaches the advisor through claude code's own connection, and the mod doesn't send it anywhere else. the advisor only gets text, so it sees `[image]` where a picture was.
 
-it's been tested on claude code 2.1.354 with haiku as the main model and sonnet or opus advising. fable, bedrock and vertex haven't been tested, so please [open an issue](https://github.com/Cole-Godfrey/keep-advisor/issues) if something breaks there.
+it's been tested on claude code 2.1.354 with haiku, sonnet and opus as the main model and sonnet or opus advising. fable, bedrock and vertex haven't been tested, so please [open an issue](https://github.com/Cole-Godfrey/keep-advisor/issues) if something breaks there.
 
 this is a community project that anthropic didn't make.
