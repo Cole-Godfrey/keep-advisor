@@ -48,10 +48,12 @@ the mod doesn't compare the two models, so a cheaper one can advise a stronger o
 
 ## before you rely on it
 
+the mod adds one tool that claude uses to ask, the `/advice` command, and a note in each conversation that tells claude when to ask. it also draws the question and the advice in the chat. it doesn't touch your other tools.
+
 each question counts toward your plan or api bill like any other request. the dollar amount is claude code's own estimate at api prices. in test runs with 5k to 17k tokens of conversation, a question cost between $0.01 and $0.08. it costs more as the conversation grows, because the advisor reads all of it.
 
 the conversation reaches the advisor through claude code's own connection, and the mod doesn't send it anywhere else. the only thing it saves is your `/advice` settings. the advisor only gets text, so it sees `[image]` where a picture was.
 
-it's been tested on claude code 2.1.354 with haiku, sonnet and opus as the main model and sonnet or opus advising. fable, bedrock and vertex haven't been tested, so please [open an issue](https://github.com/Cole-Godfrey/keep-advisor/issues) if something breaks there.
+it's been tested on macos with claude code 2.1.354, using haiku, sonnet and opus as the main model and sonnet or opus advising. windows, linux, fable, bedrock and vertex haven't been tested, so please [open an issue](https://github.com/Cole-Godfrey/keep-advisor/issues) if something breaks there.
 
 this is a community project that anthropic didn't make.
