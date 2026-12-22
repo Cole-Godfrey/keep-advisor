@@ -1,6 +1,6 @@
 {
   "name": "keep-advisor",
-  "description": "keeps the advisor in claude code after january 5",
+  "description": "gives you an advisor in claude code after /advisor turns off on january 5, 2027.",
   "owner": { "name": "Cole Godfrey" },
   "plugins": [{ "name": "keep-advisor", "source": "./" }]
 }

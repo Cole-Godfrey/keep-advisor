@@ -121,7 +121,9 @@ describe('/advice', () => {
     world(on)
     await ask($)
     await ask($)
-    expect(await advice($)).toContain('asked 2 times this session · read 4.0k tokens (90% from cache) · wrote 180 · about $0.04')
+    expect(await advice($)).toContain(
+      'claude asked it 2 times this session. it read 4.0k tokens (90% from cache) and wrote 180, which is about $0.04 at api prices.',
+    )
   })
 
   test('shows help for anything else', async ($, on) => {
@@ -154,7 +156,7 @@ describe('drawing', () => {
 })
 
 describe('caching', () => {
-  test('the part an earlier ask read stays identical', () => {
+  test('what the advisor already read stays the same for the next question', () => {
     const first = prompt(rows, 'now', 'good plan?', undefined)
     const later = [
       ...rows,

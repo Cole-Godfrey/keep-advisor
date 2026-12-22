@@ -6,25 +6,26 @@ const WHAT = `ask the advisor, a second model, to check your thinking. it reads 
 
 take the advice seriously. if something you've seen contradicts it, ask once more and name the conflict instead of quietly picking a side.`
 
-// a tool description alone isn't enough: claude rarely asks unless this is
-// in the conversation too
+// goes at the start of the conversation, because the tool description wasn't
+// enough: on the same test task haiku never asked without this and asked
+// twice with it
 const WHEN = `you have an advisor: a second model that reads this whole conversation and tells you what it thinks. ask it with the ${TOOL} tool. on any task that takes more than a few steps, ask at least twice:
 1. after you've looked around and before you write anything. reading files first is fine, editing is not.
 2. before you tell the user it's done, with the work saved and the checks run.
 
 also ask when the same error keeps coming back or you're about to change your approach. skip it for questions and one-line edits. if you don't have the tool, ignore this.`
 
-const HELP = `/advice              show the model and what it has cost so far
-/advice fable        change the model: fable, opus, sonnet, haiku or a full model id
-/advice off          stop asking (/advice on to start again)
-/advice agents       let subagents ask too (again to undo)
-/advice limit 5      ask at most 5 times a session (0 for no limit)`
+const HELP = `/advice shows which model is advising and what it has cost this session.
+/advice fable changes the model. it takes fable, opus, sonnet, haiku or a full model id.
+/advice off stops claude from asking, and /advice on brings the advisor back.
+/advice agents lets subagents ask too, and running it again stops them.
+/advice limit 5 lets claude ask up to 5 times a session, and /advice limit 0 removes the limit.`
 
 const ALIASES = ['fable', 'opus', 'sonnet', 'haiku']
 
 const total = { asks: 0, read: 0, cached: 0, wrote: 0, usd: 0 }
 
-// how far into each conversation the last ask read
+// how much of each conversation the advisor had read when it was last asked
 const lastEnd = new Map()
 
 async function load($) {
@@ -45,9 +46,27 @@ function short(n) {
   return n < 1000 ? String(n) : (n / 1000).toFixed(1) + 'k'
 }
 
-function numbers(t) {
+function times(n) {
+  return n === 1 ? '1 time' : `${n} times`
+}
+
+function counts(t) {
   const cached = t.cached ? ` (${Math.round((100 * t.cached) / t.read)}% from cache)` : ''
-  return `read ${short(t.read)} tokens${cached} · wrote ${short(t.wrote)} · about $${t.usd.toFixed(2)}`
+  return {
+    read: `read ${short(t.read)} tokens${cached}`,
+    wrote: `wrote ${short(t.wrote)}`,
+    cost: `about $${t.usd.toFixed(2)}`,
+  }
+}
+
+function status(now) {
+  const { read, wrote, cost } = counts(total)
+  const asked = total.asks ? `claude asked it ${times(total.asks)} this session.` : "claude hasn't asked it this session."
+  return [
+    now.off ? 'the advisor is off.' : `the advisor is ${now.model}.`,
+    total.read ? `${asked} it ${read} and ${wrote}, which is ${cost} at api prices.` : asked,
+    `subagents ${now.agents ? 'can' : "can't"} ask, and ${now.limit ? `the limit is ${times(now.limit)} a session` : "there's no limit"}.`,
+  ].join('\n')
 }
 
 function why(reply) {
@@ -74,7 +93,7 @@ async function ask($, e, model, signal) {
     usd: Math.max(0, (await spent($)) - before),
   }
   for (const key of Object.keys(one)) total[key] += one[key]
-  return `${reply.text.trim()}\n\n${model} · ${numbers(one)}`
+  return `${reply.text.trim()}\n\n${[model, ...Object.values(counts(one))].join(' · ')}`
 }
 
 export function register(on) {
@@ -84,7 +103,7 @@ export function register(on) {
       const model = await $.settings.read({ key: 'advisorModel' })
       if (model) {
         await save($, { model })
-        $.ui.log(`using ${model}, the model you had set for the built-in advisor. run /advisor off so claude doesn't ask both.`)
+        $.ui.log(`the advisor is ${model}, the model you had picked for the built-in one. if that one is still on, turn it off with /advisor off, because otherwise claude has two to ask.`)
       }
     }
     await $.tool.register({
@@ -123,7 +142,7 @@ export function register(on) {
   on('tool.call', { tool: TOOL }, async ($, e, next) => {
     const { model, limit } = await load($)
     if (limit && total.asks >= limit) {
-      return { result: `the user allows ${limit} asks a session and they're used up. carry on without the advisor.` }
+      return { result: `the user lets you ask the advisor ${times(limit)} a session, and that's used up. carry on without it.` }
     }
     total.asks += 1
     try {
@@ -137,21 +156,14 @@ export function register(on) {
     const [word, value] = e.args.trim().split(/\s+/)
     const now = await load($)
 
-    if (!word) {
-      const lines = [
-        now.off ? 'the advisor is off.' : `the advisor is ${now.model}.`,
-        `asked ${total.asks} ${total.asks === 1 ? 'time' : 'times'} this session` + (total.read ? ` · ${numbers(total)}` : ''),
-        `subagents: ${now.agents ? 'can ask too' : "can't ask"} · limit: ${now.limit || 'none'}`,
-      ]
-      return { text: lines.join('\n') }
-    }
+    if (!word) return { text: status(now) }
     if (word === 'off') {
       await save($, { off: true })
-      return { text: 'the advisor is off.' }
+      return { text: "the advisor is off, so claude won't ask it until you run /advice on." }
     }
     if (word === 'on') {
       await save($, { off: false })
-      return { text: `the advisor is ${now.model}. if this session started with it off, it comes back after /clear.` }
+      return { text: `the advisor is on again and uses ${now.model}. if this session started with it off, run /clear so claude can see it.` }
     }
     if (word === 'agents') {
       await save($, { agents: !now.agents })
@@ -159,7 +171,7 @@ export function register(on) {
     }
     if (word === 'limit' && /^\d+$/.test(value)) {
       await save($, { limit: Number(value) })
-      return { text: Number(value) ? `at most ${value} asks a session.` : 'no limit on asks.' }
+      return { text: Number(value) ? `claude can ask the advisor up to ${times(Number(value))} a session.` : 'claude can ask the advisor as often as it wants.' }
     }
     if (ALIASES.includes(word) || /[-:]/.test(word)) {
       await save($, { model: word, off: false })

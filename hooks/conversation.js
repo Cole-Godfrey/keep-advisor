@@ -23,9 +23,10 @@ function render(content, names) {
   return parts.filter(Boolean).join('\n\n')
 }
 
-// turns the transcript into the text blocks the advisor reads. everything
-// before the current call never changes, so it's marked for the prompt cache,
-// both here and where the last ask stopped.
+// turns the conversation into the text blocks the advisor reads. everything
+// before the current question stays the same the next time claude asks, so the
+// prompt cache can reuse it. the marks go there and where the last question
+// ended.
 export function prompt(rows, callId, question, lastEnd) {
   const names = new Map()
   let end = rows.length
