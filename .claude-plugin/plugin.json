@@ -1,0 +1,10 @@
+{
+  "name": "keep-advisor",
+  "version": "1.0.0",
+  "description": "keeps the advisor in claude code after january 5. claude asks a stronger model to check its thinking, and you see the advice and what it cost.",
+  "author": { "name": "Cole Godfrey", "url": "https://github.com/Cole-Godfrey" },
+  "homepage": "https://github.com/Cole-Godfrey/keep-advisor",
+  "repository": "https://github.com/Cole-Godfrey/keep-advisor",
+  "license": "MIT",
+  "keywords": ["advisor", "second-opinion", "claude-code-mod"]
+}
