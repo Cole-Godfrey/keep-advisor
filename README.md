@@ -32,7 +32,7 @@ you can keep the built-in advisor after january 5 by setting `CLAUDE_CODE_ENABLE
 
 the advice is printed in full with its estimated cost under it. the built-in advisor only [shows it when you press ctrl+o](https://code.claude.com/docs/en/advisor#what-you-see-during-a-session), and only if it came back readable.
 
-asking again costs less. the built-in advisor [rereads the whole conversation](https://code.claude.com/docs/en/advisor#impact-on-prompt-caching) for every question, while this one takes what it already read from the prompt cache if the last question was less than five minutes ago. in the run above 79% of the second question came from the cache. with sonnet and opus doing the work it was about a third, because they first asked early on and the conversation had grown a lot by the second question.
+asking again costs less. the built-in advisor [rereads the whole conversation](https://code.claude.com/docs/en/advisor#impact-on-prompt-caching) for every question, while this one takes what it already read from the prompt cache if the last question was less than five minutes ago. in a test with about 235k tokens of conversation, sonnet's first answer cost about $0.60 and the second, a few seconds later, about $0.03. you save less when a lot happens in between: in four short test runs, between 33% and 87% of the second question came from the cache.
 
 subagents can't ask unless you allow it. they inherit the built-in advisor, and [one user who counted 30 days of calls](https://github.com/anthropics/claude-code/issues/118732#issuecomment-7908123503) found that 207 of 267 came from subagents.
 
@@ -40,7 +40,7 @@ the mod doesn't compare the two models, so a cheaper one can advise a stronger o
 
 ## before you rely on it
 
-each question counts toward your plan or api bill like any other request. the dollar amount is claude code's own estimate at api prices. in the tests a question cost between $0.01 and $0.08, but those conversations were short, and the cost grows with the conversation because the advisor reads all of it.
+each question counts toward your plan or api bill like any other request. the dollar amount is claude code's own estimate at api prices. in test runs with 5k to 17k tokens of conversation, a question cost between $0.01 and $0.08. it costs more as the conversation grows, because the advisor reads all of it.
 
 the conversation reaches the advisor through claude code's own connection, and the mod doesn't send it anywhere else. the advisor only gets text, so it sees `[image]` where a picture was.
 
